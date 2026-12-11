@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Neon Cuts Salon</title>
+<main><h1>Salon admin</h1>
+<form id="login" class="glass"><input type="password" name="password" placeholder="Admin password" required><button>Log in</button></form>
+<div id="panel" hidden>
+<section class="glass chair" id="chair"></section><section class="glass" id="queue"></section>
+<section class="glass"><h2>Add walk-in</h2><form id="walk"><input name="name" placeholder="Name" required><input name="phone" placeholder="Mobile" inputmode="tel" required><select name="service"></select><button>Add to queue</button></form></section>
+<section class="glass" id="stats"></section>
+<section class="glass"><h2>Hours</h2><form id="hours"><input type="time" name="open"><input type="time" name="close"><label><input type="checkbox" name="closed"> Closed (until unticked)</label><button>Save hours</button></form></section>
+<section class="glass" id="services"></section>
+<section class="glass"><h2>Booking QR code</h2><img src="/qr.png" alt="Booking QR code"><a href="/qr.png" download="neon-cuts-qr.png">Download QR</a> <button id="share">Share link</button> <button onclick="print()">Print QR</button></section>
+<section class="glass"><button id="csv">Download report (CSV)</button><form id="pass"><input type="password" name="password" placeholder="New password" minlength="10" required><button>Change password</button></form></section>
+</div></main><script src="admin.js"></script>
