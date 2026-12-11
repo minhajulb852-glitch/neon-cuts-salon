@@ -9,3 +9,4 @@ CREATE TABLE IF NOT EXISTS bookings(id serial PRIMARY KEY, day date NOT NULL, to
 CREATE UNIQUE INDEX IF NOT EXISTS one_chair ON bookings(status) WHERE status='serving';
 CREATE UNIQUE INDEX IF NOT EXISTS one_active ON bookings(phone) WHERE status IN('waiting','serving');
 CREATE TABLE IF NOT EXISTS messages(booking int NOT NULL, kind text NOT NULL, result text NOT NULL, at timestamptz DEFAULT now(), PRIMARY KEY(booking,kind));
+INSERT INTO settings VALUES ('paused','no') ON CONFLICT DO NOTHING;

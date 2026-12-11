@@ -35,6 +35,7 @@ async function book(body,walkIn){
   const name=String(body.name||'').trim().slice(0,40),ph=L.phone(body.phone);
   if(name.length<2)throw L.fail('Enter your name');
   const s=await settings(),now=clock();
+  if(!walkIn&&s.paused==='yes')throw L.fail('Online booking is paused. Please try again shortly.');
   if(!walkIn&&(s.closed==='yes'||now<s.open||now>=s.close))throw L.fail(`The salon is closed. Hours: ${s.open} to ${s.close}`);
   return tx(async c=>{
     await q(`UPDATE bookings SET status='cancelled' WHERE status='waiting' AND day<$1`,[today()],c);
@@ -53,17 +54,25 @@ app.use(express.json({limit:'10kb'}));
 const h=fn=>(req,res)=>fn(req,res).then(d=>d===undefined||res.json(d)).catch(e=>{if(!e.status)console.error(e);res.status(e.status||500).json({error:e.status?e.message:'Server error, try again'});});
 const limit=n=>rate({windowMs:15*60000,limit:n});
 // only these files are public
-for(const f of['index.html','admin.html','app.js','admin.js','style.css'])app.get(f==='index.html'?['/','/index.html']:'/'+f,(r,res)=>res.sendFile(path.join(__dirname,f)));
+for(const f of['index.html','admin.html','app.js','common.js','customer.js','admin.js','style.css'])app.get(f==='index.html'?['/','/index.html']:'/'+f,(r,res)=>res.sendFile(path.join(__dirname,f)));
 app.get('/api/state',h(async()=>{
   const rows=await active(),s=await settings(),now=clock(),serving=rows.find(r=>r.status==='serving'),w=L.waits(rows);
-  return{open:s.closed!=='yes'&&now>=s.open&&now<s.close,hours:`${s.open} to ${s.close}`,chair:serving?'Occupied':'Available',serving:serving?.token||null,next:w[0]?.token||null,
-    queue:w.map(x=>({token:x.token,position:x.position,wait:x.wait})),newWait:w.length?w.at(-1).wait+w.at(-1).minutes:serving?L.waits([serving,{status:'waiting',minutes:0}])[0].wait:0,
+  const[{n:done}]=await q(`SELECT count(*)::int n FROM bookings WHERE status='done' AND day=$1`,[today()]);
+  const left=serving?Math.max(1,Math.ceil(serving.minutes-(Date.now()-new Date(serving.started))/60000)):0;
+  const level=Math.min(4,Math.ceil(w.length/1.5)),mask=n=>n.slice(0,2)+'••';
+  const view={salonId:'neon',salonName:'Neon Cuts Salon',openingHours:`${s.open} - ${s.close}`,isOpen:s.paused!=='yes'&&s.closed!=='yes'&&now>=s.open&&now<s.close,
+    chairsTotal:1,chairsBusy:serving?1:0,chairsFree:serving?0:1,chairs:[{n:1,active:true,token:serving?.token||null,service:serving?.service,remainingMin:left}],
+    waitingCount:w.length,currentToken:serving?.token||null,servingTokens:serving?[serving.token]:[],nextToken:w[0]?.token||null,servedToday:done,
+    rush:{level,label:['No Waiting','Low Rush','Moderate','Busy','Very Busy'][level]},whatsappEnabled:waReady()};
+  const estimatedWait=w.length?w.at(-1).wait+w.at(-1).minutes:left;
+  return{...view,estimatedWait,open:s.paused!=='yes'&&s.closed!=='yes'&&now>=s.open&&now<s.close,hours:`${s.open} to ${s.close}`,chair:serving?'Occupied':'Available',serving:serving?.token||null,next:w[0]?.token||null,
+    queue:w.map(x=>({token:x.token,position:x.position,wait:x.wait,eta:x.wait,service:x.service,name:mask(x.name)})),newWait:w.length?w.at(-1).wait+w.at(-1).minutes:serving?L.waits([serving,{status:'waiting',minutes:0}])[0].wait:0,
     services:await q('SELECT * FROM services ORDER BY id')};
 }));
 app.get('/events',(req,res)=>{res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});res.write(':ok\n\n');live.add(res);const t=setInterval(()=>res.write(':ping\n\n'),25000);req.on('close',()=>{clearInterval(t);live.delete(res);});});
 app.post('/api/book',limit(10),h(async req=>{const b=await book(req.body,false);after(b,'booked');return{id:b.id,secret:b.secret,token:b.token};}));
 const owned=async req=>{const[b]=await q('SELECT b.*,c.name,c.points FROM bookings b JOIN customers c USING(phone) WHERE id=$1',[req.params.id|0]);if(!b||!L.same(b.secret,String(req.headers['x-secret']||'')))throw L.fail('Booking not found',404);return b;};
-app.get('/api/booking/:id',h(async req=>{const b=await owned(req);return{id:b.id,token:b.token,day:b.day.toLocaleDateString('en-CA'),service:b.service,status:b.status,points:b.points};}));
+app.get('/api/booking/:id',h(async req=>{const b=await owned(req);return{id:b.id,token:b.token,day:b.day.toLocaleDateString('en-CA'),service:b.service,status:b.status,points:b.points,...(w=>w?{position:w.position,ahead:w.position-1,eta:w.wait}:{})(L.waits(await active()).find(x=>x.id===b.id))};}));
 app.post('/api/booking/:id/cancel',h(async req=>{const b=await owned(req);if(!(await q(`UPDATE bookings SET status='cancelled' WHERE id=$1 AND status='waiting' RETURNING 1`,[b.id])).length)throw L.fail('Only a waiting booking can be cancelled');after(b,'cancelled');await changed();return{ok:true};}));
 const pw=async()=>(await q(`SELECT value FROM settings WHERE key='admin'`))[0].value;
 app.post('/api/login',limit(8),h(async req=>{const p=await pw();if(!L.verify(req.body.password,p))throw L.fail('Wrong password',401);return{token:L.sign(E.SESSION_SECRET+p)};}));
@@ -76,11 +85,17 @@ admin.get('/data',h(async()=>{
     popular:await q(`SELECT service,count(*)::int n FROM bookings WHERE status='done' GROUP BY 1 ORDER BY 2 DESC`),
     customers:await q('SELECT name,phone,visits,points FROM customers ORDER BY visits DESC LIMIT 100'),
     services:await q('SELECT * FROM services ORDER BY id'),
+    history:await q('SELECT day::text,token,name,service,status FROM bookings JOIN customers USING(phone) ORDER BY id DESC LIMIT 50'),
     whatsapp:waReady()?'Credentials set':'Not configured: add WHATSAPP_TOKEN and WHATSAPP_PHONE_ID on the server',
     messages:await q('SELECT booking,kind,result FROM messages ORDER BY at DESC LIMIT 10')};
 }));
 admin.post('/walkin',h(async req=>{const b=await book(req.body,true);await changed();return{token:b.token};}));
+const paused=async()=>(await settings()).paused==='yes';
+admin.post('/pause',h(async req=>{await q(`UPDATE settings SET value=$1 WHERE key='paused'`,[req.body.paused?'yes':'no']);await changed();return{ok:true};}));
+admin.post('/service/new',h(async req=>{const name=String(req.body.name||'').trim().slice(0,40),price=req.body.price|0,minutes=req.body.minutes|0;
+  if(!name||price<0||minutes<5||minutes>480)throw L.fail('Check name, price and minutes');await q('INSERT INTO services(name,price,minutes) VALUES($1,$2,$3) ON CONFLICT(name) DO NOTHING',[name,price,minutes]);await changed();return{ok:true};}));
 admin.post('/next',h(async()=>{
+  if(await paused())throw L.fail('Resume the queue first',409);
   const b=await tx(async c=>{
     if((await q(`SELECT 1 FROM bookings WHERE status='serving'`,[],c)).length)throw L.fail('The chair is occupied',409);
     return start(c);
@@ -98,7 +113,7 @@ admin.post('/complete',h(async req=>{
     const[d]=await q(`UPDATE bookings SET status='done',finished=now() WHERE id=$1 AND status='serving' RETURNING *`,[req.body.id|0],c);
     if(!d)throw L.fail('Already completed',409);
     await q('UPDATE customers SET visits=visits+1,points=points+$2 WHERE phone=$1',[d.phone,Math.floor(d.price/100)],c);
-    return start(c);
+    return (await paused())?null:start(c);
   });
   if(n)after(n,'ready');await changed();return{ok:true};
 }));
@@ -111,6 +126,8 @@ admin.get('/report',h(async(req,res)=>{const rows=await q(`SELECT day::text,toke
   const cell=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
   res.type('text/csv').send(['day,token,name,phone,service,price,status',...rows.map(r=>Object.values(r).map(cell).join(','))].join('\n'));}));
 app.use('/api/admin',admin);
+app.get('/logo.png',(r,res)=>res.sendFile(path.join(__dirname,'logo.png')));
+app.get('/admin',(r,res)=>res.redirect('/admin.html'));
 app.get('/qr.png',h(async(req,res)=>{res.type('png').send(await QR.toBuffer(E.PUBLIC_URL||`${req.protocol}://${req.get('host')}/`,{width:1000,margin:3}));}));
 (async()=>{
   await pool.query(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8'));

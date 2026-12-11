@@ -1,6 +1,122 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Neon Cuts Salon</title>
-<main><h1>Neon Cuts Salon</h1><p id="status" role="status">Loading…</p>
-<section class="glass chair"><small>Now serving</small><b id="serving">–</b><p id="info"></p></section>
-<section class="glass" id="mine"></section>
-<section class="glass"><h2>Book your turn</h2><form id="f"><input name="name" placeholder="Your name" required maxlength="40"><input name="phone" placeholder="Mobile number" inputmode="tel" required><select name="service"></select><label><input type="checkbox" name="whatsapp"> Send me WhatsApp updates</label><button>Get token</button></form></section>
-<a href="admin.html">Salon admin</a></main><script src="app.js"></script>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040a1c">
+  <title>Salon Live Queue</title>
+  <meta name="description" content="Join the salon queue online, get your token and watch your turn live.">
+  <link rel="icon" href="/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Sora:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">✂</div>
+      <div>
+        <h1 id="salonName">Salon</h1>
+        <small id="hours">Live queue</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="conn" id="conn">Live</span>
+      <span class="status-pill open" id="statusPill"><span class="dot"></span><span id="statusText">SALON OPEN</span></span>
+    </div>
+  </header>
+
+  <section class="glass glow hero">
+    <div class="scene" id="scene"></div>
+    <div class="hero-caption">
+      <span id="chairsCaption">Chairs</span>
+      <span id="servedCaption"></span>
+    </div>
+  </section>
+
+  <section class="grid stats" aria-label="Live queue status">
+    <div class="glass stat feature">
+      <span class="icon" aria-hidden="true">💈</span>
+      <div class="label">Now Serving</div>
+      <div class="value" id="nowServing">–</div>
+      <div class="sub" id="nowServingSub">&nbsp;</div>
+    </div>
+    <div class="glass stat">
+      <span class="icon" aria-hidden="true">⏭</span>
+      <div class="label">Next Token</div>
+      <div class="value" id="nextToken">–</div>
+      <div class="sub">Please be ready</div>
+    </div>
+    <div class="glass stat">
+      <span class="icon" aria-hidden="true">👥</span>
+      <div class="label">Waiting</div>
+      <div class="value" id="waitingCount">0</div>
+      <div class="sub">customers in queue</div>
+    </div>
+    <div class="glass stat">
+      <span class="icon" aria-hidden="true">⏱</span>
+      <div class="label">Est. Wait</div>
+      <div class="value" id="estWait">–</div>
+      <div class="sub">if you join now</div>
+    </div>
+    <div class="glass stat">
+      <span class="icon" aria-hidden="true">🪑</span>
+      <div class="label">Chair Free</div>
+      <div class="value" id="chairsFree">–</div>
+      <div class="sub" id="chairsFreeSub">&nbsp;</div>
+    </div>
+    <div class="glass stat">
+      <span class="icon" aria-hidden="true">🔥</span>
+      <div class="label">Rush Status</div>
+      <div class="value" id="rushLabel" style="font-size:20px">–</div>
+      <div class="rush-meter" id="rushMeter"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <div class="two-col">
+    <div class="stack">
+      <div id="tickets" class="stack"></div>
+
+      <section class="glass panel" id="joinPanel">
+        <div class="panel-title"><h2>Join the Queue</h2><span class="badge online">Online</span></div>
+        <div class="banner bad hidden" id="closedBanner">The salon is closed right now. Online booking will open when the salon opens.</div>
+        <form id="joinForm" autocomplete="on" novalidate>
+          <label class="field"><span>Your name *</span>
+            <input name="name" id="jName" maxlength="40" required placeholder="e.g. Rahul" autocomplete="name">
+          </label>
+          <label class="field"><span id="phoneLabel">Mobile number *</span>
+            <input name="phone" id="jPhone" type="tel" inputmode="tel" maxlength="18" placeholder="98765 43210" autocomplete="tel">
+          </label>
+          <p class="hint" id="phoneHint">Used only to recognise your booking.</p>
+          <label class="field"><span>Service</span>
+            <select name="service" id="jService"></select>
+          </label>
+          <label class="hint"><input type="checkbox" id="jWa"> Send me WhatsApp updates</label>
+          <button class="btn primary block lg" id="joinBtn" type="submit">Get My Token</button>
+        </form>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="glass panel">
+        <div class="panel-title"><h2>Chair</h2><span class="qmeta" id="chairSummary"></span></div>
+        <div class="chairs" id="chairs"></div>
+      </section>
+      <section class="glass panel">
+        <div class="panel-title"><h2>Live Queue</h2><span class="qmeta" id="queueSummary"></span></div>
+        <ul class="qlist" id="queueList"></ul>
+      </section>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span id="footName"></span> · Live updates every few seconds ·
+    <a href="/qr.png">Salon QR</a> · <a href="/admin.html">Staff login</a>
+  </footer>
+</div>
+
+<script src="/common.js"></script>
+<script src="/customer.js"></script>
+</body>
+</html>
