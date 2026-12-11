@@ -9,7 +9,303 @@
   <link rel="icon" href="/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Sora:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="/style.css">
+  <style>
+/* ===== Salon Live Queue — neon glass theme ===== */
+:root {
+  --bg: #040a1c;
+  --bg-2: #071330;
+  --panel: rgba(18, 38, 84, 0.38);
+  --panel-strong: rgba(14, 30, 70, 0.72);
+  --line: rgba(110, 190, 255, 0.18);
+  --line-strong: rgba(62, 232, 255, 0.45);
+  --cyan: #3ee8ff;
+  --blue: #2f7bff;
+  --violet: #7a5cff;
+  --text: #e8f3ff;
+  --muted: #8fa9cf;
+  --ok: #29f0a4;
+  --warn: #ffc94d;
+  --bad: #ff4d7e;
+  --radius: 20px;
+  --glow: 0 0 18px rgba(62, 232, 255, .35), 0 0 42px rgba(47, 123, 255, .18);
+  --font: 'Sora', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --display: 'Orbitron', 'Sora', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.5;
+  background:
+    radial-gradient(900px 500px at 10% -10%, rgba(47, 123, 255, .28), transparent 60%),
+    radial-gradient(700px 500px at 100% 10%, rgba(62, 232, 255, .16), transparent 60%),
+    radial-gradient(800px 600px at 50% 120%, rgba(122, 92, 255, .18), transparent 60%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  background-attachment: fixed;
+  overflow-x: hidden;
+}
+body::before { /* subtle grid */
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: linear-gradient(rgba(62, 232, 255, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(62, 232, 255, .04) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%);
+}
+a { color: var(--cyan); }
+.wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 16px; }
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- header ---------- */
+.topbar { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 6px 0 18px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.logo {
+  width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center;
+  background: linear-gradient(135deg, rgba(62, 232, 255, .25), rgba(47, 123, 255, .25));
+  border: 1px solid var(--line-strong); box-shadow: var(--glow); font-size: 22px;
+}
+.brand h1 { margin: 0; font-family: var(--display); font-size: clamp(16px, 4.2vw, 22px); letter-spacing: 1.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand small { display: block; color: var(--muted); font-size: 12px; letter-spacing: .5px; }
+.top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.status-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+  font-family: var(--display); font-size: 12px; letter-spacing: 2px; font-weight: 700;
+  border: 1px solid; backdrop-filter: blur(10px);
+}
+.status-pill .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; animation: pulse 1.6s infinite; }
+.status-pill.open { color: var(--ok); border-color: rgba(41, 240, 164, .5); background: rgba(41, 240, 164, .08); }
+.status-pill.closed { color: var(--bad); border-color: rgba(255, 77, 126, .5); background: rgba(255, 77, 126, .08); }
+.conn { font-size: 11px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.conn::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.conn.off::before { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.8); } }
+
+/* ---------- glass panels ---------- */
+.glass {
+  position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.glass.glow { border-color: var(--line-strong); box-shadow: var(--glow), 0 10px 40px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08); }
+.panel { padding: 18px; }
+.panel-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; flex-wrap: wrap; }
+.panel-title h2, .panel-title h3 { margin: 0; font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: #cfe6ff; font-weight: 600; }
+.panel-title h2::before, .panel-title h3::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 2px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); vertical-align: middle; transform: rotate(45deg); }
+
+/* ---------- hero / illustration ---------- */
+.hero { overflow: hidden; padding: 0; }
+.hero .scene { padding: 10px 10px 0; }
+.salon-svg { width: 100%; height: auto; display: block; }
+.hero-caption { display: flex; justify-content: space-between; gap: 10px; padding: 10px 18px 14px; color: var(--muted); font-size: 13px; flex-wrap: wrap; border-top: 1px solid var(--line); }
+.neon-sign { animation: flicker 6s infinite; }
+.neon-sign.off { opacity: .25; animation: none; }
+@keyframes flicker { 0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; } 20%, 24%, 55% { opacity: .55; } }
+.station { animation: rise .6s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.station .lamp { animation: pulse 2s infinite; }
+.snip-arm { animation: comb 2.4s ease-in-out infinite; }
+@keyframes comb { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-10deg) translateY(-4px); } }
+.blade-a { animation: bladeA .35s ease-in-out infinite alternate; }
+.blade-b { animation: bladeB .35s ease-in-out infinite alternate; }
+@keyframes bladeA { from { transform: rotate(0); } to { transform: rotate(14deg); } }
+@keyframes bladeB { from { transform: rotate(0); } to { transform: rotate(-14deg); } }
+.customer { animation: breathe 3s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.2px); } }
+.waiter { animation: bob 2.6s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.particles circle { animation: float 7s linear infinite; opacity: 0; }
+@keyframes float { 0% { transform: translateY(20px); opacity: 0; } 20% { opacity: .8; } 100% { transform: translateY(-60px); opacity: 0; } }
+
+/* ---------- stat tiles ---------- */
+.grid { display: grid; gap: 14px; }
+.stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 14px 0; }
+.stat { padding: 16px; overflow: hidden; }
+.stat .label { color: var(--muted); font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; }
+.stat .value { font-family: var(--display); font-size: clamp(24px, 6vw, 34px); font-weight: 700; margin-top: 6px; line-height: 1.1; color: #fff; text-shadow: 0 0 18px rgba(62, 232, 255, .45); word-break: break-word; }
+.stat .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.stat.feature { background: linear-gradient(140deg, rgba(62, 232, 255, .18), rgba(47, 123, 255, .12) 60%, rgba(122, 92, 255, .14)); border-color: var(--line-strong); box-shadow: var(--glow); }
+.stat.feature .value { font-size: clamp(34px, 9vw, 48px); color: var(--cyan); }
+.stat .icon { position: absolute; right: 12px; top: 10px; font-size: 20px; opacity: .35; }
+.value.flash { animation: flash 1s ease; }
+@keyframes flash { 0% { transform: scale(1.25); color: #fff; text-shadow: 0 0 30px var(--cyan); } 100% { transform: scale(1); } }
+
+.rush-meter { display: flex; gap: 4px; margin-top: 10px; }
+.rush-meter i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .08); }
+.rush-meter i.on { background: linear-gradient(90deg, var(--cyan), var(--blue)); box-shadow: 0 0 8px var(--cyan); }
+.rush-meter.l3 i.on, .rush-meter.l4 i.on { background: linear-gradient(90deg, var(--warn), var(--bad)); box-shadow: 0 0 8px var(--bad); }
+
+/* ---------- layout ---------- */
+.two-col { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .two-col { grid-template-columns: 1.1fr .9fr; } }
+.stack { display: grid; gap: 14px; align-content: start; }
+
+/* ---------- forms ---------- */
+label.field { display: block; margin-bottom: 12px; }
+label.field > span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; letter-spacing: .4px; }
+input, select, textarea {
+  width: 100%; font: inherit; color: var(--text); padding: 12px 14px; border-radius: 12px;
+  background: rgba(4, 12, 34, .6); border: 1px solid var(--line); outline: none; transition: border-color .2s, box-shadow .2s;
+  min-height: 46px;
+}
+select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--cyan) 50%), linear-gradient(135deg, var(--cyan) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+select option { background: #0a1736; }
+input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(62, 232, 255, .15); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row > * { flex: 1 1 160px; }
+.hint { font-size: 12px; color: var(--muted); margin: -4px 0 12px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; font: inherit; font-weight: 600;
+  padding: 11px 18px; border-radius: 12px; border: 1px solid var(--line-strong); color: var(--text); text-decoration: none;
+  background: rgba(62, 232, 255, .08); transition: transform .15s, box-shadow .2s, background .2s; min-height: 44px; white-space: nowrap;
+}
+.btn:hover { box-shadow: var(--glow); background: rgba(62, 232, 255, .14); }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.btn.primary { border: 0; color: #00122a; background: linear-gradient(135deg, var(--cyan), var(--blue)); box-shadow: 0 6px 24px rgba(47, 123, 255, .45); }
+.btn.primary:hover { box-shadow: 0 0 26px rgba(62, 232, 255, .6); }
+.btn.danger { border-color: rgba(255, 77, 126, .5); background: rgba(255, 77, 126, .1); color: #ffc0d1; }
+.btn.success { border-color: rgba(41, 240, 164, .5); background: rgba(41, 240, 164, .1); color: #b8ffe2; }
+.btn.ghost { background: transparent; border-color: var(--line); }
+.btn.sm { padding: 7px 12px; min-height: 36px; font-size: 13px; border-radius: 10px; }
+.btn.xs { padding: 4px 9px; min-height: 30px; font-size: 12px; border-radius: 8px; }
+.btn.block { width: 100%; }
+.btn.lg { padding: 15px 22px; font-size: 16px; }
+
+/* ---------- ticket ---------- */
+.ticket { padding: 20px; overflow: hidden; text-align: center; }
+.ticket::after { content: ''; position: absolute; inset: -40%; background: conic-gradient(from 0deg, transparent, rgba(62, 232, 255, .12), transparent 30%); animation: spin 8s linear infinite; pointer-events: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ticket > * { position: relative; z-index: 1; }
+.ticket .t-label { font-size: 11px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; }
+.ticket .t-token { font-family: var(--display); font-size: clamp(48px, 15vw, 72px); font-weight: 800; color: var(--cyan); text-shadow: 0 0 24px rgba(62, 232, 255, .7); line-height: 1.1; margin: 6px 0; }
+.ticket .t-status { display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 12px; letter-spacing: 1.5px; font-weight: 700; text-transform: uppercase; margin-bottom: 14px; }
+.t-status.waiting { background: rgba(47, 123, 255, .18); color: #a8c8ff; border: 1px solid rgba(47, 123, 255, .5); }
+.t-status.serving { background: rgba(41, 240, 164, .15); color: var(--ok); border: 1px solid rgba(41, 240, 164, .5); animation: pulse 1.4s infinite; }
+.t-status.completed { background: rgba(255, 255, 255, .08); color: #cfe; border: 1px solid var(--line); }
+.t-status.cancelled { background: rgba(255, 77, 126, .12); color: #ff9ab6; border: 1px solid rgba(255, 77, 126, .4); }
+.t-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 16px; }
+.t-grid div { background: rgba(4, 12, 34, .5); border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px; }
+.t-grid b { display: block; font-family: var(--display); font-size: 22px; color: #fff; }
+.t-grid span { font-size: 11px; color: var(--muted); letter-spacing: .5px; }
+.t-msg { font-size: 14px; color: #cfe6ff; margin: 0 0 14px; }
+.progress { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .07); overflow: hidden; margin: 0 0 16px; }
+.progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--blue), var(--cyan)); box-shadow: 0 0 12px var(--cyan); transition: width .8s ease; }
+.ticket-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+/* ---------- queue list ---------- */
+.qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 460px; overflow: auto; }
+.qitem { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(4, 12, 34, .45); border: 1px solid var(--line); animation: rise .35s ease both; }
+.qitem.me { border-color: var(--cyan); box-shadow: var(--glow); background: rgba(62, 232, 255, .08); }
+.qpos { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-family: var(--display); font-size: 13px; background: rgba(47, 123, 255, .2); color: #bcd6ff; }
+.qtoken { font-family: var(--display); font-weight: 700; letter-spacing: 1px; }
+.qmeta { font-size: 12px; color: var(--muted); }
+.qeta { font-family: var(--display); font-size: 13px; color: var(--cyan); text-align: right; }
+.empty { text-align: center; color: var(--muted); padding: 26px 10px; font-size: 14px; }
+.badge { display: inline-block; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); vertical-align: middle; }
+.badge.online { color: var(--cyan); border-color: rgba(62, 232, 255, .4); }
+.badge.walkin { color: #c9b8ff; border-color: rgba(122, 92, 255, .5); }
+
+/* chairs */
+.chairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.chair-card { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(4, 12, 34, .45); text-align: center; }
+.chair-card.busy { border-color: rgba(62, 232, 255, .5); background: rgba(62, 232, 255, .07); }
+.chair-card.free { border-color: rgba(41, 240, 164, .45); }
+.chair-card .cn { font-size: 11px; letter-spacing: 2px; color: var(--muted); }
+.chair-card .ct { font-family: var(--display); font-size: 20px; font-weight: 700; margin: 4px 0; }
+.chair-card.free .ct { color: var(--ok); font-size: 15px; }
+.chair-card .cs { font-size: 12px; color: var(--muted); }
+
+/* banners */
+.banner { padding: 12px 16px; border-radius: 14px; margin-bottom: 14px; font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.banner.warn { background: rgba(255, 201, 77, .1); border: 1px solid rgba(255, 201, 77, .4); color: #ffe4a3; }
+.banner.bad { background: rgba(255, 77, 126, .1); border: 1px solid rgba(255, 77, 126, .4); color: #ffc0d1; }
+.banner.info { background: rgba(62, 232, 255, .08); border: 1px solid rgba(62, 232, 255, .35); color: #c8f7ff; }
+
+/* toasts */
+#toasts { position: fixed; z-index: 100; left: 50%; bottom: 18px; transform: translateX(-50%); display: grid; gap: 8px; width: min(92vw, 420px); }
+.toast { padding: 12px 16px; border-radius: 14px; background: rgba(8, 22, 54, .92); border: 1px solid var(--line-strong); box-shadow: var(--glow); backdrop-filter: blur(12px); animation: rise .3s ease; font-size: 14px; }
+.toast.err { border-color: rgba(255, 77, 126, .6); box-shadow: 0 0 20px rgba(255, 77, 126, .3); }
+.toast.out { opacity: 0; transform: translateY(10px); transition: .4s; }
+
+footer.foot { text-align: center; color: var(--muted); font-size: 12px; padding: 28px 0 40px; }
+footer.foot a { color: var(--muted); }
+
+/* ---------- admin ---------- */
+.tabs { display: flex; gap: 6px; padding: 6px; border-radius: 16px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: 1 0 auto; padding: 10px 16px; border-radius: 12px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; min-height: 42px; }
+.tab.active { background: linear-gradient(135deg, rgba(62, 232, 255, .2), rgba(47, 123, 255, .2)); color: #fff; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; font-weight: 600; font-size: 13px; }
+.switch input { display: none; }
+.switch .track { width: 52px; height: 28px; border-radius: 14px; background: rgba(255, 77, 126, .35); position: relative; transition: .25s; border: 1px solid rgba(255, 77, 126, .6); }
+.switch .track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: .25s; }
+.switch input:checked + .track { background: rgba(41, 240, 164, .35); border-color: rgba(41, 240, 164, .7); box-shadow: 0 0 14px rgba(41, 240, 164, .5); }
+.switch input:checked + .track::after { left: 27px; }
+
+.table-wrap { overflow-x: auto; }
+table.tbl { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 14px; }
+.tbl th { text-align: left; font-size: 11px; color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600; padding: 0 10px 4px; white-space: nowrap; }
+.tbl td { padding: 10px; background: rgba(4, 12, 34, .5); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl td:first-child { border-left: 1px solid var(--line); border-radius: 12px 0 0 12px; }
+.tbl td:last-child { border-right: 1px solid var(--line); border-radius: 0 12px 12px 0; }
+.tbl .tok { font-family: var(--display); font-weight: 700; color: var(--cyan); white-space: nowrap; }
+.tbl .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tbl .muted { color: var(--muted); font-size: 12px; }
+
+/* mobile: tables become cards */
+@media (max-width: 720px) {
+  .tbl thead { display: none; }
+  .tbl, .tbl tbody, .tbl tr, .tbl td { display: block; width: 100%; }
+  .tbl tr { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 14px; background: rgba(4, 12, 34, .5); padding: 6px; }
+  .tbl td { background: none; border: 0 !important; border-radius: 0 !important; padding: 5px 8px; }
+  .tbl td[data-l]::before { content: attr(data-l); display: inline-block; min-width: 78px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .tbl .acts { justify-content: flex-start; padding-top: 8px; }
+}
+
+.station-card { padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(4, 12, 34, .5); display: flex; flex-direction: column; gap: 8px; }
+.station-card.busy { border-color: rgba(62, 232, 255, .55); box-shadow: inset 0 0 30px rgba(62, 232, 255, .06); }
+.station-card .head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
+.station-card .tok { font-family: var(--display); font-size: 26px; font-weight: 800; color: var(--cyan); }
+.station-card .who { font-size: 14px; }
+.station-card .timer { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.station-card .timer i { display: block; height: 100%; background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+.station-card .timer i.over { background: linear-gradient(90deg, var(--warn), var(--bad)); }
+.stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+
+.bars { display: flex; align-items: flex-end; gap: 4px; height: 140px; padding-top: 10px; }
+.bars .b { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; min-width: 0; }
+.bars .b i { display: block; width: 100%; max-width: 34px; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, var(--cyan), var(--blue)); box-shadow: 0 0 10px rgba(62, 232, 255, .4); min-height: 2px; transition: height .6s; }
+.bars .b span { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.bars .b em { font-style: normal; font-size: 10px; color: #cfe6ff; }
+.svc-row { display: grid; grid-template-columns: 1fr 70px 70px auto; gap: 8px; margin-bottom: 8px; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; }
+.kv span { color: var(--muted); }
+.kv b { font-family: var(--display); }
+
+.login-box { max-width: 400px; margin: 8vh auto 0; padding: 28px; text-align: center; }
+.login-box .logo { margin: 0 auto 14px; width: 60px; height: 60px; font-size: 28px; }
+.login-box h1 { font-family: var(--display); letter-spacing: 2px; font-size: 22px; margin: 0 0 6px; }
+
+/* QR page */
+.qr-frame { width: min(78vw, 340px); margin: 0 auto; padding: 16px; border-radius: 24px; background: #fff; box-shadow: 0 0 0 2px var(--cyan), 0 0 40px rgba(62, 232, 255, .55), 0 0 90px rgba(47, 123, 255, .35); }
+.qr-frame svg, .qr-frame canvas { display: block; width: 100%; height: auto; }
+.qr-url { word-break: break-all; font-size: 13px; color: var(--muted); text-align: center; margin: 14px 0; }
+
+/* TV display */
+.display-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 1000px) { .display-grid { grid-template-columns: 2fr 1fr; } }
+.big-now { font-family: var(--display); font-size: clamp(60px, 14vw, 160px); color: var(--cyan); text-shadow: 0 0 40px rgba(62, 232, 255, .8); text-align: center; line-height: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition: none !important; }
+}
+@media print {
+  body { background: #fff !important; color: #000; }
+  body::before, .no-print, #toasts { display: none !important; }
+  .glass { background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+}
+
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -92,7 +388,7 @@
           <label class="field"><span>Service</span>
             <select name="service" id="jService"></select>
           </label>
-          <label class="hint"><input type="checkbox" id="jWa"> Send me WhatsApp updates</label>
+          <label class="hint"><input type="checkbox" id="jWa" style="width:18px;height:18px;min-height:0;padding:0;margin:0 8px 0 0;vertical-align:middle;appearance:auto"> Send me WhatsApp updates</label>
           <button class="btn primary block lg" id="joinBtn" type="submit">Get My Token</button>
         </form>
       </section>
@@ -116,7 +412,525 @@
   </footer>
 </div>
 
-<script src="/common.js"></script>
-<script src="/customer.js"></script>
+<script>
+/* Shared helpers: API calls, live updates, toasts, formatting, salon illustration */
+(function () {
+  'use strict';
+
+  // accepts both server versions: fills in what an older /api/state does not send
+  function adapt(d) {
+    if (d.chairs) { // this salon has only one chair: show the busy one, otherwise the first
+      const c = d.chairs.find(x => x.token) || d.chairs[0] || {};
+      const busy = c.token ? 1 : 0;
+      return Object.assign(d, { chairs: [Object.assign({ token: null }, c, { n: 1, active: true })], chairsTotal: 1, chairsBusy: busy, chairsFree: 1 - busy });
+    }
+    const w = d.queue.length, level = Math.min(4, Math.ceil(w / 1.5));
+    const left = d.serving ? (w ? d.queue[0].wait : d.newWait) : 0;
+    return Object.assign(d, {
+      salonId: 'neon', salonName: 'Neon Cuts Salon', openingHours: d.hours.replace(' to ', ' - '), isOpen: d.open,
+      chairsTotal: 1, chairsBusy: d.serving ? 1 : 0, chairsFree: d.serving ? 0 : 1,
+      chairs: [{ n: 1, active: true, token: d.serving, service: 'In service', remainingMin: left }],
+      currentToken: d.serving, servingTokens: d.serving ? [d.serving] : [], nextToken: d.next,
+      waitingCount: w, estimatedWait: d.newWait, rush: { level, label: ['No Waiting', 'Low Rush', 'Moderate', 'Busy', 'Very Busy'][level] },
+      queue: d.queue.map(q => Object.assign({ eta: q.wait, service: 'Waiting' }, q))
+    });
+  }
+
+  async function api(path, body, method) {
+    const opts = { method: method || (body ? 'POST' : 'GET'), headers: {}, credentials: 'same-origin' };
+    if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    let res;
+    try { res = await fetch(path, opts); }
+    catch (e) { throw new Error('Cannot reach the salon server. Check your connection.'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const err = new Error(data.error || ('Request failed (' + res.status + ')')); err.status = res.status; throw err; }
+    return path === '/api/state' ? adapt(data) : data;
+  }
+
+  /** Live state via Server-Sent Events, with polling fallback. */
+  function live(onState, onConn) {
+    let es = null, pollTimer = null, lastVersion = -1;
+    function handle(s) { lastVersion = s.version; onState(s); }
+    function poll() {
+      clearInterval(pollTimer);
+      pollTimer = setInterval(() => api('/api/state').then(handle).catch(() => onConn && onConn(false)), 5000);
+    }
+    function connect() {
+      if (!window.EventSource) { poll(); api('/api/state').then(handle); return; }
+      es = new EventSource('/events');
+      const pull = () => api('/api/state').then(s => { onConn && onConn(true); clearInterval(pollTimer); handle(s); }).catch(() => onConn && onConn(false));
+      es.onopen = pull;
+      es.onmessage = pull;
+      es.onerror = () => { onConn && onConn(false); poll(); };
+      setInterval(pull, 30000);
+    }
+    connect();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) api('/api/state').then(handle).catch(() => {});
+    });
+    return { refresh: () => api('/api/state').then(handle) };
+  }
+
+  function toast(msg, type) {
+    let wrap = document.getElementById('toasts');
+    if (!wrap) { wrap = document.createElement('div'); wrap.id = 'toasts'; document.body.appendChild(wrap); }
+    const t = document.createElement('div');
+    t.className = 'toast ' + (type || 'ok');
+    t.setAttribute('role', 'status');
+    t.textContent = msg;
+    wrap.appendChild(t);
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 3800);
+  }
+
+  function el(tag, attrs, children) {
+    const n = document.createElement(tag);
+    if (attrs) for (const k in attrs) {
+      if (k === 'class') n.className = attrs[k];
+      else if (k === 'text') n.textContent = attrs[k];
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(c => { if (c != null) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return n;
+  }
+
+  function fmtMin(m) {
+    if (m == null) return '–';
+    if (m <= 0) return 'Now';
+    if (m < 60) return m + ' min';
+    const h = Math.floor(m / 60), r = m % 60;
+    return h + 'h' + (r ? ' ' + r + 'm' : '');
+  }
+  function fmtTime(ts) {
+    if (!ts) return '–';
+    return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  function since(ts, now) {
+    const m = Math.max(0, Math.floor(((now || Date.now()) - ts) / 60000));
+    return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
+  }
+
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.25].forEach((t, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = i ? 1046 : 784;
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.35);
+        o.connect(g).connect(ctx.destination);
+        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.4);
+      });
+    } catch (_) { /* audio not available */ }
+  }
+
+  /* ---------- Animated salon illustration (driven by live chair data) ---------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  function s(tag, attrs, parent) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function salonScene(host) {
+    const svg = s('svg', { viewBox: '0 0 800 340', class: 'salon-svg', role: 'img', 'aria-label': 'Live salon illustration' });
+    const defs = s('defs', {}, svg);
+    defs.innerHTML =
+      '<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+      '<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b4dff" stop-opacity=".35"/><stop offset="1" stop-color="#1b4dff" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="mirror" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ee8ff" stop-opacity=".18"/><stop offset=".5" stop-color="#3ee8ff" stop-opacity=".04"/><stop offset="1" stop-color="#2f7bff" stop-opacity=".14"/></linearGradient>' +
+      '<pattern id="pole" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="20" height="20" fill="#e8fbff"/><rect width="7" height="20" fill="#ff3d6e"/><rect x="10" width="5" height="20" fill="#2f7bff"/><animateTransform attributeName="patternTransform" type="translate" from="0 0" to="0 20" dur="1.4s" repeatCount="indefinite" additive="sum"/></pattern>';
+
+    // back wall grid lines
+    const wall = s('g', { opacity: '.25' }, svg);
+    for (let x = 0; x <= 800; x += 40) s('line', { x1: x, y1: 0, x2: x, y2: 290, stroke: '#2f7bff', 'stroke-width': '.4' }, wall);
+    // floor
+    s('rect', { x: 0, y: 292, width: 800, height: 48, fill: 'url(#floor)' }, svg);
+    s('line', { x1: 0, y1: 292, x2: 800, y2: 292, stroke: '#3ee8ff', 'stroke-width': 2, filter: 'url(#glow)' }, svg);
+
+    // neon sign
+    const sign = s('g', { class: 'neon-sign', filter: 'url(#glow)' }, svg);
+    s('rect', { x: 300, y: 10, width: 200, height: 40, rx: 20, fill: 'none', stroke: '#3ee8ff', 'stroke-width': 2 }, sign);
+    const txt = s('text', { x: 400, y: 37, 'text-anchor': 'middle', fill: '#bff7ff', 'font-size': 20, 'font-family': 'Orbitron, Sora, sans-serif', 'letter-spacing': 6 }, sign);
+    txt.textContent = 'SALON';
+    s('text', { x: 318, y: 37, fill: '#3ee8ff', 'font-size': 18 }, sign).textContent = '✂';
+
+    // barber pole
+    const pole = s('g', { filter: 'url(#glow)' }, svg);
+    s('rect', { x: 26, y: 70, width: 26, height: 12, rx: 4, fill: '#9fdcff' }, pole);
+    s('rect', { x: 29, y: 82, width: 20, height: 110, rx: 9, fill: 'url(#pole)', stroke: '#9fdcff', 'stroke-width': 1.5 }, pole);
+    s('rect', { x: 26, y: 192, width: 26, height: 12, rx: 4, fill: '#9fdcff' }, pole);
+
+    // hair particles
+    const parts = s('g', { class: 'particles' }, svg);
+    for (let i = 0; i < 14; i++) {
+      s('circle', { cx: 90 + (i * 53) % 640, cy: 80 + (i * 37) % 180, r: (i % 3) + 1, fill: i % 2 ? '#3ee8ff' : '#2f7bff', style: 'animation-delay:' + (i * 0.6) + 's' }, parts);
+    }
+
+    const stage = s('g', {}, svg);
+    host.innerHTML = '';
+    host.appendChild(svg);
+
+    let lastKey = '';
+    function update(state) {
+      const chairs = state.chairs.filter(c => c.active || c.token).slice(0, 4);
+      const waiting = state.waitingCount;
+      const key = JSON.stringify(chairs.map(c => [c.n, c.token])) + '|' + Math.min(waiting, 5) + '|' + state.isOpen;
+      if (key === lastKey) return;
+      lastKey = key;
+      stage.innerHTML = '';
+      sign.setAttribute('class', 'neon-sign' + (state.isOpen ? '' : ' off'));
+
+      const n = Math.max(chairs.length, 1);
+      const areaStart = 90, areaEnd = 590;
+      const gap = (areaEnd - areaStart) / n;
+      chairs.forEach((ch, i) => drawStation(stage, areaStart + gap * (i + 0.5), ch, i));
+      drawBench(stage, waiting);
+      if (!state.isOpen) {
+        const g = s('g', { filter: 'url(#glow)' }, stage);
+        s('rect', { x: 250, y: 130, width: 300, height: 70, rx: 14, fill: '#050b1f', 'fill-opacity': '.85', stroke: '#ff4d7e', 'stroke-width': 2 }, g);
+        const t = s('text', { x: 400, y: 175, 'text-anchor': 'middle', fill: '#ff8fb0', 'font-size': 26, 'font-family': 'Orbitron, Sora, sans-serif', 'letter-spacing': 4 }, g);
+        t.textContent = 'CLOSED';
+      }
+    }
+
+    function drawStation(g0, cx, ch, i) {
+      const busy = !!ch.token;
+      const g = s('g', { class: 'station' + (busy ? ' busy' : ''), style: 'animation-delay:' + i * 0.15 + 's' }, g0);
+      // mirror
+      s('rect', { x: cx - 42, y: 66, width: 84, height: 100, rx: 42, fill: 'url(#mirror)', stroke: busy ? '#3ee8ff' : '#2f7bff', 'stroke-width': 2, filter: 'url(#glow)' }, g);
+      // mirror lamp
+      s('circle', { cx: cx, cy: 62, r: 4, fill: busy ? '#3ee8ff' : '#2f7bff', class: 'lamp' }, g);
+      // token label
+      const label = s('text', { x: cx, y: 125, 'text-anchor': 'middle', 'font-size': busy ? 18 : 13, 'font-family': 'Orbitron, Sora, sans-serif', fill: busy ? '#e6fdff' : '#6f9bd6', 'letter-spacing': 1 }, g);
+      label.textContent = busy ? ch.token : 'FREE';
+      const cl = s('text', { x: cx, y: 145, 'text-anchor': 'middle', 'font-size': 9, fill: '#6f9bd6', 'letter-spacing': 2 }, g);
+      cl.textContent = 'CHAIR ' + ch.n;
+
+      // chair
+      const chair = s('g', { filter: 'url(#glow)', stroke: '#3ee8ff', 'stroke-width': 2.2, fill: '#0b1a3d' }, g);
+      s('rect', { x: cx - 26, y: 186, width: 52, height: 56, rx: 10 }, chair);      // backrest
+      s('rect', { x: cx - 36, y: 238, width: 72, height: 14, rx: 6 }, chair);       // seat
+      s('rect', { x: cx - 42, y: 226, width: 10, height: 18, rx: 4 }, chair);       // arm
+      s('rect', { x: cx + 32, y: 226, width: 10, height: 18, rx: 4 }, chair);
+      s('rect', { x: cx - 4, y: 252, width: 8, height: 32, rx: 2 }, chair);         // pole
+      s('ellipse', { cx: cx, cy: 287, rx: 28, ry: 5 }, chair);                       // base
+
+      if (busy) {
+        // customer with cape
+        const cust = s('g', { class: 'customer' }, g);
+        s('path', { d: `M${cx - 30} 244 L${cx} 196 L${cx + 30} 244 Z`, fill: '#3ee8ff', 'fill-opacity': '.22', stroke: '#3ee8ff', 'stroke-width': 1.6 }, cust);
+        s('circle', { cx: cx, cy: 182, r: 15, fill: '#102a55', stroke: '#9fe9ff', 'stroke-width': 2 }, cust);
+        s('path', { d: `M${cx - 15} 178 Q${cx} 158 ${cx + 15} 178`, fill: '#9fe9ff', 'fill-opacity': '.5' }, cust);
+        // barber
+        const bx = cx + 36;
+        const barber = s('g', { class: 'barber', filter: 'url(#glow)' }, g);
+        s('circle', { cx: bx, cy: 166, r: 11, fill: '#0b1a3d', stroke: '#6ab8ff', 'stroke-width': 2 }, barber);
+        s('path', { d: `M${bx - 12} 236 L${bx - 9} 182 Q${bx} 176 ${bx + 9} 182 L${bx + 12} 236 Z`, fill: '#0b1a3d', stroke: '#6ab8ff', 'stroke-width': 2 }, barber);
+        // arm + scissors (animated)
+        const arm = s('g', { class: 'snip-arm', style: `transform-origin:${bx - 6}px 190px` }, barber);
+        s('line', { x1: bx - 6, y1: 190, x2: bx - 22, y2: 180, stroke: '#6ab8ff', 'stroke-width': 3, 'stroke-linecap': 'round' }, arm);
+        const sc = s('g', { class: 'scissors', style: `transform-origin:${bx - 24}px 178px` }, arm);
+        s('line', { x1: bx - 24, y1: 178, x2: bx - 34, y2: 172, stroke: '#e6fdff', 'stroke-width': 2, 'stroke-linecap': 'round', class: 'blade-a', style: `transform-origin:${bx - 24}px 178px` }, sc);
+        s('line', { x1: bx - 24, y1: 178, x2: bx - 34, y2: 180, stroke: '#e6fdff', 'stroke-width': 2, 'stroke-linecap': 'round', class: 'blade-b', style: `transform-origin:${bx - 24}px 178px` }, sc);
+      }
+    }
+
+    function drawBench(g0, waiting) {
+      const g = s('g', {}, g0);
+      const bench = s('g', { filter: 'url(#glow)', stroke: '#2f7bff', 'stroke-width': 2, fill: '#0b1a3d' }, g);
+      s('rect', { x: 618, y: 246, width: 166, height: 12, rx: 5 }, bench);
+      s('rect', { x: 628, y: 258, width: 7, height: 28 }, bench);
+      s('rect', { x: 767, y: 258, width: 7, height: 28 }, bench);
+      const shown = Math.min(waiting, 4);
+      for (let i = 0; i < shown; i++) {
+        const x = 642 + i * 40;
+        const p = s('g', { class: 'waiter', style: 'animation-delay:' + (i * 0.4) + 's' }, g);
+        s('circle', { cx: x, cy: 206, r: 11, fill: '#102a55', stroke: '#9fe9ff', 'stroke-width': 1.8 }, p);
+        s('path', { d: `M${x - 14} 246 L${x - 11} 222 Q${x} 216 ${x + 11} 222 L${x + 14} 246 Z`, fill: '#2f7bff', 'fill-opacity': '.3', stroke: '#9fe9ff', 'stroke-width': 1.6 }, p);
+      }
+      const lbl = s('text', { x: 701, y: 312, 'text-anchor': 'middle', 'font-size': 11, fill: '#9fc4f5', 'letter-spacing': 2 }, g);
+      lbl.textContent = waiting ? (waiting + ' WAITING') : 'NO QUEUE';
+      if (waiting > 4) {
+        const more = s('text', { x: 701, y: 190, 'text-anchor': 'middle', 'font-size': 13, fill: '#3ee8ff', 'font-family': 'Orbitron, Sora, sans-serif' }, g);
+        more.textContent = '+' + (waiting - 4) + ' more';
+      }
+    }
+
+    return { update };
+  }
+
+  window.SQ = { api, live, toast, el, fmtMin, fmtTime, since, beep, salonScene };
+})();
+
+</script>
+<script>
+/* Customer dashboard */
+(function () {
+  'use strict';
+  const { api, live, toast, el, fmtMin, beep, salonScene } = window.SQ;
+  const $ = id => document.getElementById(id);
+  const KEY = 'sq_tickets';
+  // carry over bookings saved by the previous page
+  try { if (!localStorage.getItem(KEY) && localStorage.nc) localStorage.setItem(KEY, localStorage.nc); } catch (_) { /* ignore */ }
+  async function booking(t, cancel) {
+    const r = await fetch('/api/booking/' + t.id + (cancel ? '/cancel' : ''), { method: cancel ? 'POST' : 'GET', headers: { 'x-secret': t.secret } });
+    const d = await r.json();
+    if (!r.ok) throw Object.assign(new Error(d.error), { status: r.status });
+    if (d.status === 'done') d.status = 'completed';
+    d.chair = 1;
+    const q = state && state.queue.find(x => x.token === d.token);
+    if (d.status === 'waiting' && q && !d.position) Object.assign(d, { position: q.position, ahead: q.position - 1, eta: q.eta });
+    return d;
+  }
+
+  const scene = salonScene($('scene'));
+  let state = null;
+  let tickets = loadTickets();       // [{id, secret, token, startAhead, alerted:{}}]
+  const ticketData = {};             // id -> ticket view from server
+  let servicesKey = '';
+
+  function loadTickets() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(t => t && t.id); }
+    catch (_) { return []; }
+  }
+  function saveTickets() {
+    try { localStorage.setItem(KEY, JSON.stringify(tickets)); } catch (_) { /* storage unavailable */ }
+  }
+
+  /* ---------- live state ---------- */
+  function setText(id, v, flash) {
+    const n = $(id);
+    if (n.textContent !== String(v)) {
+      n.textContent = v;
+      if (flash) { n.classList.remove('flash'); void n.offsetWidth; n.classList.add('flash'); }
+    }
+  }
+
+  function render(s) {
+    const prevSalon = state && state.salonId;
+    state = s;
+    if (prevSalon && prevSalon !== s.salonId) { tickets = []; saveTickets(); }
+    document.title = s.salonName + ' · Live Queue';
+    setText('salonName', s.salonName);
+    setText('footName', s.salonName);
+    setText('hours', s.openingHours ? 'Open ' + s.openingHours : 'Live queue');
+
+    const pill = $('statusPill');
+    pill.className = 'status-pill ' + (s.isOpen ? 'open' : 'closed');
+    setText('statusText', s.isOpen ? 'SALON OPEN' : 'SALON CLOSED');
+
+    setText('nowServing', s.currentToken || '–', true);
+    setText('nowServingSub', s.servingTokens.length > 1 ? 'Also: ' + s.servingTokens.slice(1).join(', ') : (s.currentToken ? 'In the chair now' : 'No one in the chair'));
+    setText('nextToken', s.nextToken || '–', true);
+    setText('waitingCount', s.waitingCount, true);
+    setText('estWait', s.isOpen || s.waitingCount ? fmtMin(s.estimatedWait) : '–');
+    setText('chairsFree', s.chairsFree + '/' + s.chairsTotal);
+    setText('chairsFreeSub', s.chairsFree ? 'available now' : 'chair busy');
+    setText('rushLabel', s.rush.label);
+    const meter = $('rushMeter');
+    meter.className = 'rush-meter l' + s.rush.level;
+    [...meter.children].forEach((i, k) => i.classList.toggle('on', k < Math.max(s.rush.level, 0)));
+
+    setText('chairsCaption', s.chairsTotal === 1 ? (s.chairsBusy ? 'Chair in use' : 'Chair free') : s.chairsBusy + ' of ' + s.chairsTotal + ' chairs in use');
+    setText('servedCaption', s.servedToday == null ? '' : s.servedToday + ' served today');
+    scene.update(s);
+
+    renderChairs(s);
+    renderQueue(s);
+    renderJoin(s);
+    refreshTickets();
+  }
+
+  function renderChairs(s) {
+    const wrap = $('chairs');
+    wrap.innerHTML = '';
+    s.chairs.filter(c => c.active || c.token).forEach(c => {
+      wrap.appendChild(el('div', { class: 'chair-card ' + (c.token ? 'busy' : 'free') }, [
+        el('div', { class: 'cn', text: 'CHAIR ' + c.n }),
+        el('div', { class: 'ct', text: c.token || 'FREE' }),
+        el('div', { class: 'cs', text: c.token ? (c.service + ' · ~' + fmtMin(c.remainingMin) + ' left') : 'Available' })
+      ]));
+    });
+    $('chairSummary').textContent = s.chairsFree + ' free';
+  }
+
+  function renderQueue(s) {
+    const list = $('queueList');
+    const mine = new Set(tickets.map(t => t.token));
+    list.innerHTML = '';
+    if (!s.queue.length) {
+      list.appendChild(el('li', { class: 'empty', text: s.isOpen ? 'No one is waiting. Join now and walk right in!' : 'The queue is empty.' }));
+    }
+    s.queue.forEach(q => {
+      const isMe = mine.has(q.token) && tickets.some(t => ticketData[t.id] && ticketData[t.id].token === q.token && ticketData[t.id].status === 'waiting');
+      list.appendChild(el('li', { class: 'qitem' + (isMe ? ' me' : '') }, [
+        el('div', { class: 'qpos', text: '#' + q.position }),
+        el('div', {}, [
+          el('div', { class: 'qtoken' }, [q.token + ' ', isMe ? el('span', { class: 'badge online', text: 'You' }) : null]),
+          el('div', { class: 'qmeta', text: (q.name ? q.name + ' · ' : '') + q.service })
+        ]),
+        el('div', { class: 'qeta', text: fmtMin(q.eta) })
+      ]));
+    });
+    $('queueSummary').textContent = s.waitingCount + ' waiting';
+  }
+
+  function renderJoin(s) {
+    const key = JSON.stringify(s.services);
+    if (key !== servicesKey) {
+      servicesKey = key;
+      const sel = $('jService');
+      const prev = sel.value;
+      sel.innerHTML = '';
+      s.services.forEach(x => sel.appendChild(el('option', { value: x.id, text: x.name + ' · ' + x.minutes + ' min' })));
+      if (prev && s.services.some(x => String(x.id) === prev)) sel.value = prev;
+    }
+    $('closedBanner').classList.toggle('hidden', s.isOpen);
+    const full = s.queueFull && s.isOpen;
+    $('joinBtn').disabled = !s.isOpen || full;
+    $('joinBtn').textContent = !s.isOpen ? 'Salon Closed' : full ? 'Queue Full' : 'Get My Token';
+    if (s.whatsappEnabled) {
+      $('phoneLabel').textContent = 'WhatsApp number *';
+      $('phoneHint').textContent = 'Add it to get your token and "you\'re next" alerts on WhatsApp.';
+    }
+  }
+
+  /* ---------- my tickets ---------- */
+  let refreshing = false;
+  async function refreshTickets() {
+    if (refreshing) return;
+    refreshing = true;
+    try {
+      await Promise.all(tickets.map(async t => {
+        try {
+          const r = { ticket: await booking(t) };
+          handleTransition(t, ticketData[t.id], r.ticket);
+          ticketData[t.id] = r.ticket;
+        } catch (e) {
+          if (e.status === 404) { tickets = tickets.filter(x => x.id !== t.id); delete ticketData[t.id]; saveTickets(); }
+        }
+      }));
+    } finally { refreshing = false; }
+    renderTickets();
+    if (state) renderQueue(state);
+  }
+
+  function handleTransition(t, before, now) {
+    t.alerted = t.alerted || {};
+    if (now.status === 'serving' && !t.alerted.serving) {
+      t.alerted.serving = true; saveTickets();
+      alertUser('It\'s your turn! Token ' + now.token + ' — please go to chair ' + now.chair + '.');
+    } else if (now.status === 'waiting' && now.position === 1 && !t.alerted.next) {
+      t.alerted.next = true; saveTickets();
+      alertUser('You\'re next! Token ' + now.token + ' — please be at the salon.');
+    } else if (before && before.status === 'waiting' && now.status === 'cancelled') {
+      toast('Token ' + now.token + ' was cancelled.', 'err');
+    }
+  }
+
+  function alertUser(msg) {
+    toast(msg);
+    beep();
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]);
+    try {
+      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+        new Notification(state ? state.salonName : 'Salon queue', { body: msg, icon: '/img/icon.svg' });
+      }
+    } catch (_) { /* notifications unavailable */ }
+  }
+
+  function renderTickets() {
+    const wrap = $('tickets');
+    wrap.innerHTML = '';
+    tickets.forEach(t => {
+      const d = ticketData[t.id];
+      if (!d) return;
+      const card = el('section', { class: 'glass glow ticket', 'aria-live': 'polite' });
+      card.appendChild(el('div', { class: 't-label', text: 'Your Token' }));
+      card.appendChild(el('div', { class: 't-token', text: d.token }));
+      const statusText = { waiting: 'Waiting', serving: 'Your turn — Chair ' + d.chair, completed: 'Completed', cancelled: 'Cancelled' }[d.status] || d.status;
+      card.appendChild(el('div', { class: 't-status ' + d.status, text: statusText }));
+
+      if (d.status === 'waiting') {
+        if (t.startAhead == null || d.ahead > t.startAhead) { t.startAhead = d.ahead; saveTickets(); }
+        card.appendChild(el('div', { class: 't-grid' }, [
+          el('div', {}, [el('b', { text: '#' + d.position }), el('span', { text: 'Position' })]),
+          el('div', {}, [el('b', { text: String(d.ahead) }), el('span', { text: 'Ahead of you' })]),
+          el('div', {}, [el('b', { text: fmtMin(d.eta) }), el('span', { text: 'Est. wait' })])
+        ]));
+        const pct = t.startAhead > 0 ? Math.round((1 - d.ahead / t.startAhead) * 100) : 100;
+        const bar = el('div', { class: 'progress' }, [el('i', { style: 'width:' + Math.max(pct, 6) + '%' })]);
+        card.appendChild(bar);
+        card.appendChild(el('p', { class: 't-msg', text: d.position === 1 ? 'You\'re next! Please be at the salon.' : (d.service + ' · Keep this page open — it updates live.') }));
+        const actions = el('div', { class: 'ticket-actions' });
+        if ('Notification' in window && Notification.permission === 'default' && window.isSecureContext) {
+          actions.appendChild(el('button', { class: 'btn sm', type: 'button', text: '🔔 Alert me', onclick: () => Notification.requestPermission().then(renderTickets) }));
+        }
+        actions.appendChild(el('button', { class: 'btn danger sm', type: 'button', text: 'Cancel Token', onclick: () => cancel(t, d) }));
+        card.appendChild(actions);
+      } else if (d.status === 'serving') {
+        card.appendChild(el('p', { class: 't-msg', text: 'Please go to chair ' + d.chair + '. Enjoy your ' + d.service.toLowerCase() + '!' }));
+      } else {
+        card.appendChild(el('p', { class: 't-msg', text: d.status === 'completed' ? 'Thank you for visiting! See you again.' : 'This token is no longer in the queue.' }));
+        card.appendChild(el('div', { class: 'ticket-actions' }, [
+          el('button', { class: 'btn ghost sm', type: 'button', text: 'Dismiss', onclick: () => { tickets = tickets.filter(x => x.id !== t.id); saveTickets(); renderTickets(); } })
+        ]));
+      }
+      wrap.appendChild(card);
+    });
+  }
+
+  async function cancel(t, d) {
+    if (!confirm('Cancel token ' + d.token + '? You will lose your place in the queue.')) return;
+    try {
+      await booking(t, true);
+      ticketData[t.id] = await booking(t);
+      toast('Token ' + d.token + ' cancelled.');
+      renderTickets();
+    } catch (e) { toast(e.message, 'err'); }
+  }
+
+  /* ---------- join ---------- */
+  $('joinForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('jName').value.trim();
+    if (!name) { toast('Please enter your name.', 'err'); $('jName').focus(); return; }
+    const btn = $('joinBtn');
+    btn.disabled = true; btn.textContent = 'Booking…';
+    try {
+      const r = await api('/api/book', { name, phone: $('jPhone').value.trim(), service: +$('jService').value, whatsapp: $('jWa').checked });
+      tickets.push({ id: r.id, secret: r.secret, token: r.token, alerted: {} });
+      saveTickets();
+      $('jPhone').value = '';
+      renderTickets();
+      refreshTickets();
+      toast('You\'re in! Your token is ' + r.token + '.');
+      window.scrollTo({ top: $('tickets').getBoundingClientRect().top + window.scrollY - 16, behavior: 'smooth' });
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      if (state) renderJoin(state); else btn.disabled = false;
+    }
+  });
+
+  try { const n = localStorage.getItem('sq_name'); if (n) $('jName').value = n; } catch (_) { /* ignore */ }
+
+  live(render, ok => $('conn').classList.toggle('off', !ok));
+
+  // Arriving from the QR code: bring the join form into view
+  if (/[?&]join=1/.test(location.search)) {
+    setTimeout(() => {
+      $('joinPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!tickets.length) $('jName').focus({ preventScroll: true });
+    }, 600);
+  }
+  // keep countdowns fresh even between server pushes
+  setInterval(refreshTickets, 20000);
+})();
+
+</script>
 </body>
 </html>
